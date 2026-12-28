@@ -1,0 +1,13 @@
+spring:
+  jpa:
+    hibernate:
+      # Development convenience for initial schema creation before Flyway migrations are introduced.
+      ddl-auto: update
+    properties:
+      hibernate:
+        format_sql: true
+
+logging:
+  level:
+    com.placementos: DEBUG
+    org.springframework.security: INFO
