@@ -1,0 +1,130 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  /* -------------------------------------------------------------
+     MIDNIGHT SLATE — Dark Theme (Default)
+     Space-separated RGB triplets allow Tailwind opacity modifiers
+     e.g. bg-accent/15, border-danger/30, text-ink/80
+     ------------------------------------------------------------- */
+  :root,
+  [data-theme='dark'] {
+    color-scheme: dark;
+
+    --bg-canvas: 23 25 29;         /* #17191D */
+    --bg-sidebar: 29 32 37;        /* #1D2025 */
+    --bg-card: 34 38 44;           /* #22262C */
+    --bg-elevated: 40 45 52;       /* #282D34 */
+    --bg-subtle: 46 51 59;         /* #2E333B */
+
+    --border-default: 48 53 61;    /* #30353D */
+    --border-strong: 64 70 80;     /* #404650 */
+
+    --text-primary: 232 231 227;   /* #E8E7E3 — 12.3:1 on card */
+    --text-secondary: 150 154 159; /* #969A9F — 5.4:1 on card */
+    --text-muted: 130 135 142;     /* #82878E — AA on canvas */
+
+    --accent-primary: 163 177 138;        /* #A3B18A Muted Sage */
+    --accent-primary-text: 163 177 138;   /* #A3B18A — 6.7:1 on card */
+    --accent-primary-strong: 179 192 155; /* hover tint */
+    --accent-solid: 163 177 138;          /* #A3B18A — 7.7:1 with #17191D ink */
+    --accent-solid-hover: 179 192 155;
+    --text-on-accent: 23 25 29;           /* #17191D */
+
+    --accent-secondary: 130 151 173;      /* #8297AD Dusty Blue */
+    --accent-secondary-text: 130 151 173; /* #8297AD — 5.1:1 on card */
+
+    --status-success: 145 169 138; /* #91A98A — 6.0:1 on card */
+    --status-warning: 197 164 119; /* #C5A477 — 6.5:1 on card */
+    --status-error: 197 142 142;   /* #C58E8E — 5.5:1 on card */
+  }
+
+  /* -------------------------------------------------------------
+     MIDNIGHT SLATE — Light Theme
+     Brand hexes preserved; semantic text tokens tuned for WCAG AA
+     contrast (>= 4.5:1) on #FFFFFF and #F5F5F0 surfaces.
+     ------------------------------------------------------------- */
+  [data-theme='light'] {
+    color-scheme: light;
+
+    --bg-canvas: 245 245 240;      /* #F5F5F0 */
+    --bg-sidebar: 238 239 233;     /* #EEEFE9 */
+    --bg-card: 255 255 255;        /* #FFFFFF */
+    --bg-elevated: 250 250 247;    /* #FAFAF7 */
+    --bg-subtle: 235 236 230;      /* #EBECE6 */
+
+    --border-default: 229 229 223; /* #E5E5DF */
+    --border-strong: 206 208 200;  /* #CED0C8 */
+
+    --text-primary: 37 41 35;      /* #252923 — 14.8:1 on card */
+    --text-secondary: 100 106 99;  /* #646A63 — 5.6:1 on card (accessible body secondary) */
+    --text-muted: 119 125 118;     /* #777D76 — icon/decorative/large label token */
+
+    --accent-primary: 113 133 104;       /* #718568 Muted Sage */
+    --accent-primary-text: 78 102 72;    /* #4E6648 — 6.3:1 on card */
+    --accent-primary-strong: 86 107 79;  /* #566B4F — hover */
+    --accent-solid: 86 107 79;           /* #566B4F — 5.8:1 with #FFFFFF ink */
+    --accent-solid-hover: 70 89 64;
+    --text-on-accent: 255 255 255;       /* #FFFFFF */
+
+    --accent-secondary: 113 134 154;     /* #71869A Dusty Blue */
+    --accent-secondary-text: 74 96 117;  /* #4A6075 — 6.5:1 on card */
+
+    --status-success: 78 107 71;   /* #4E6B47 — 6.0:1 on card */
+    --status-warning: 138 101 41;  /* #8A6529 — 5.3:1 on card */
+    --status-error: 158 71 71;     /* #9E4747 — 6.1:1 on card */
+  }
+
+  html {
+    font-family: 'Inter', ui-sans-serif, system-ui, sans-serif;
+    background-color: rgb(var(--bg-canvas));
+    color: rgb(var(--text-primary));
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  h1, h2, h3, h4, h5, h6 {
+    font-family: 'Geist', 'Inter', ui-sans-serif, system-ui, sans-serif;
+    letter-spacing: -0.02em;
+  }
+
+  /* Consistent subtle focus ring across keyboard-interactive controls */
+  *:focus-visible {
+    outline: 2px solid rgb(var(--accent-primary) / 0.7);
+    outline-offset: 2px;
+  }
+
+  /* Custom subtle scrollbars */
+  ::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: rgb(var(--border-strong) / 0.7);
+    border-radius: 9999px;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: rgb(var(--text-secondary) / 0.6);
+  }
+}
+
+@layer utilities {
+  .font-metric {
+    font-family: 'Geist Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
