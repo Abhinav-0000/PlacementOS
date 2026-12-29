@@ -1,7 +1,7 @@
-import { useLocation } from 'react-router-dom';
-import { Menu, ChevronRight } from 'lucide-react';
+import { Link, useLocation } from 'react-router-dom';
+import { Menu, ChevronRight, Code2 } from 'lucide-react';
 import { ROUTE_TITLES } from './navConfig';
-import { Badge, ThemeToggle } from '@/components/ui';
+import { Button, ThemeToggle } from '@/components/ui';
 
 export function Topbar({ onOpenMobileNav }) {
   const { pathname } = useLocation();
@@ -28,10 +28,14 @@ export function Topbar({ onOpenMobileNav }) {
         </div>
       </div>
 
-      <div className="flex shrink-0 items-center gap-2.5">
-        <Badge tone="accent" dot className="hidden sm:inline-flex">
-          Phase 1 · Design System
-        </Badge>
+      <div className="flex shrink-0 items-center gap-2">
+        {pathname !== '/dsa' && (
+          <Link to="/dsa" className="hidden sm:inline-flex">
+            <Button variant="secondary" size="sm" leftIcon={Code2}>
+              DSA Tracker
+            </Button>
+          </Link>
+        )}
         <ThemeToggle compact className="lg:hidden" />
       </div>
     </header>

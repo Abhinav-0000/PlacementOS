@@ -5,6 +5,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.placementos.dto.auth.LoginRequest;
 import com.placementos.dto.auth.RegisterRequest;
 import com.placementos.entity.User;
+import com.placementos.repository.DsaProblemRepository;
 import com.placementos.repository.UserRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -34,10 +35,14 @@ class AuthIntegrationTest {
     private ObjectMapper objectMapper;
 
     @Autowired
+    private DsaProblemRepository problemRepository;
+
+    @Autowired
     private UserRepository userRepository;
 
     @BeforeEach
     void setUp() {
+        problemRepository.deleteAll();
         userRepository.deleteAll();
     }
 

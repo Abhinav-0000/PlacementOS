@@ -1,7 +1,8 @@
-import { NavLink } from 'react-router-dom';
-import { PanelLeftClose, PanelLeftOpen, Compass } from 'lucide-react';
+import { NavLink, useNavigate } from 'react-router-dom';
+import { PanelLeftClose, PanelLeftOpen, Compass, LogOut } from 'lucide-react';
 import { NAV_SECTIONS, FOOTER_NAV_ITEMS } from './navConfig';
 import { ThemeToggle, Tooltip } from '@/components/ui';
+import { useAuth, useToast } from '@/hooks';
 import { cn } from '@/utils/cn';
 
 function BrandMark({ collapsed }) {
@@ -54,6 +55,26 @@ function SidebarItem({ item, collapsed, onNavigate }) {
 }
 
 export function Sidebar({ collapsed = false, onToggleCollapse, onNavigate, className }) {
+  const { user, logout } = useAuth();
+  const { toast } = useToast();
+  const navigate = useNavigate();
+
+  const handleLogout = () => {
+    logout();
+    onNavigate?.();
+    toast({ tone: 'info', title: 'Signed out' });
+    navigate('/login', { replace: true });
+  };
+
+  const initials = user?.fullName
+    ? user.fullName
+        .split(' ')
+        .filter(Boolean)
+        .slice(0, 2)
+        .map((part) => part[0].toUpperCase())
+        .join('')
+    : '?';
+
   return (
     <aside
       className={cn(
@@ -128,6 +149,43 @@ export function Sidebar({ collapsed = false, onToggleCollapse, onNavigate, class
         <div className={cn('pt-1', collapsed && 'flex justify-center')}>
           <ThemeToggle compact={collapsed} className={cn(!collapsed && 'w-full justify-start')} />
         </div>
+
+        {user && (
+          <div className={cn('mt-2 border-t border-line pt-2.5', collapsed && 'flex flex-col items-center gap-2')}>
+            {!collapsed ? (
+              <div className="flex items-center gap-2.5 rounded-control px-1.5 py-1">
+                <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-accent/35 bg-accent/15 font-metric text-[11px] font-semibold text-accent-text">
+                  {initials}
+                </div>
+                <div className="min-w-0 flex-1 leading-tight">
+                  <p className="truncate text-xs font-medium text-ink">{user.fullName}</p>
+                  <p className="truncate text-[11px] text-ink-secondary">{user.email}</p>
+                </div>
+                <Tooltip content="Sign out" position="top">
+                  <button
+                    type="button"
+                    onClick={handleLogout}
+                    aria-label="Sign out"
+                    className="rounded-control p-1.5 text-ink-secondary transition-colors hover:bg-danger/15 hover:text-danger"
+                  >
+                    <LogOut className="h-3.5 w-3.5" />
+                  </button>
+                </Tooltip>
+              </div>
+            ) : (
+              <Tooltip content="Sign out" position="right">
+                <button
+                  type="button"
+                  onClick={handleLogout}
+                  aria-label="Sign out"
+                  className="flex h-8 w-8 items-center justify-center rounded-control border border-line bg-elevated text-ink-secondary transition-colors hover:border-danger/40 hover:text-danger"
+                >
+                  <LogOut className="h-3.5 w-3.5" />
+                </button>
+              </Tooltip>
+            )}
+          </div>
+        )}
       </div>
     </aside>
   );

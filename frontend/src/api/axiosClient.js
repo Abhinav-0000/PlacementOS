@@ -1,18 +1,39 @@
 import axios from 'axios';
 
 /**
- * Shared Axios HTTP client configured for PlacementOS API.
- * - Access tokens live strictly in memory (wired by AuthContext in Phase 2).
- * - Refresh tokens travel exclusively in Secure, HttpOnly cookies via `withCredentials`.
+ * Shared Axios HTTP client for PlacementOS APIs.
+ * - Attaches Authorization: Bearer <token> from AuthContext without logging tokens.
+ * - Automatically clears session via `onUnauthorized` when a protected call returns 401.
  */
 const apiBaseUrl = import.meta.env.VITE_API_BASE_URL || '/api/v1';
 
 let accessTokenGetter = () => null;
-let refreshHandler = null;
+let unauthorizedHandler = null;
 
-export function configureAuthInterceptors({ getAccessToken, onRefresh }) {
+export function configureAuthInterceptors({ getAccessToken, onUnauthorized }) {
   accessTokenGetter = getAccessToken || (() => null);
-  refreshHandler = onRefresh || null;
+  unauthorizedHandler = onUnauthorized || null;
+}
+
+export function extractApiError(error, fallbackMessage = 'Something went wrong. Please try again.') {
+  const data = error?.response?.data;
+  const fieldErrors = Array.isArray(data?.fieldErrors) ? data.fieldErrors : [];
+  const fieldErrorMap = fieldErrors.reduce((acc, item) => {
+    if (item?.field && item?.message) {
+      acc[item.field] = item.message;
+    }
+    return acc;
+  }, {});
+
+  return {
+    message: data?.message || (error?.code === 'ERR_NETWORK'
+      ? 'Cannot reach the server. Please verify the backend is running.'
+      : fallbackMessage),
+    errorCode: data?.errorCode || null,
+    status: error?.response?.status || null,
+    fieldErrors,
+    fieldErrorMap,
+  };
 }
 
 export const axiosClient = axios.create({
@@ -32,56 +53,19 @@ axiosClient.interceptors.request.use((config) => {
   return config;
 });
 
-let isRefreshing = false;
-let pendingQueue = [];
-
-function flushQueue(error, newToken = null) {
-  pendingQueue.forEach(({ resolve, reject }) => {
-    if (error) reject(error);
-    else resolve(newToken);
-  });
-  pendingQueue = [];
-}
-
 axiosClient.interceptors.response.use(
   (response) => response,
-  async (error) => {
-    const originalRequest = error.config;
-    const isUnauthorized = error.response?.status === 401;
-    const isAuthRoute =
-      originalRequest?.url?.includes('/auth/login') ||
-      originalRequest?.url?.includes('/auth/register') ||
-      originalRequest?.url?.includes('/auth/refresh');
+  (error) => {
+    const status = error?.response?.status;
+    const url = error?.config?.url || '';
+    const isAuthCredentialEndpoint =
+      url.includes('/auth/login') || url.includes('/auth/register');
 
-    if (!isUnauthorized || !originalRequest || originalRequest._retry || isAuthRoute || !refreshHandler) {
-      return Promise.reject(error);
+    if (status === 401 && !isAuthCredentialEndpoint && unauthorizedHandler) {
+      unauthorizedHandler();
     }
 
-    if (isRefreshing) {
-      return new Promise((resolve, reject) => {
-        pendingQueue.push({ resolve, reject });
-      }).then((newToken) => {
-        originalRequest.headers.Authorization = `Bearer ${newToken}`;
-        return axiosClient(originalRequest);
-      });
-    }
-
-    originalRequest._retry = true;
-    isRefreshing = true;
-
-    try {
-      const newToken = await refreshHandler();
-      flushQueue(null, newToken);
-      if (newToken) {
-        originalRequest.headers.Authorization = `Bearer ${newToken}`;
-      }
-      return axiosClient(originalRequest);
-    } catch (refreshError) {
-      flushQueue(refreshError, null);
-      return Promise.reject(refreshError);
-    } finally {
-      isRefreshing = false;
-    }
+    return Promise.reject(error);
   }
 );
 

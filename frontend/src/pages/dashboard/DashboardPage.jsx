@@ -1,0 +1,329 @@
+import { useCallback, useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
+import {
+  Plus,
+  ArrowRight,
+  Code2,
+  CheckCircle2,
+  Flame,
+  Clock,
+  AlertCircle,
+  RefreshCw,
+  RotateCcw,
+  Briefcase,
+  FileText,
+  Gauge,
+} from 'lucide-react';
+import {
+  Badge,
+  Button,
+  Card,
+  CardHeader,
+  EmptyState,
+  ProgressBar,
+  Skeleton,
+  StatCard,
+} from '@/components/ui';
+import { DifficultyChart } from '@/components/charts/DifficultyChart';
+import { TopicProgressChart } from '@/components/charts/TopicProgressChart';
+import { ProblemFormModal } from '@/components/domain/dsa/ProblemFormModal';
+import { createProblem, getProblemStats } from '@/api/problemsApi';
+import { extractApiError } from '@/api/axiosClient';
+import { useAuth, useToast } from '@/hooks';
+import {
+  DIFFICULTY_META,
+  STATUS_META,
+  formatLongDate,
+  formatShortDate,
+} from '@/utils/dsaConstants';
+
+const QUICK_NAV = [
+  { to: '/dsa', label: 'DSA Tracker', description: 'Browse & filter your problems', icon: Code2 },
+  { to: '/revisions', label: 'Revisions', description: 'Upcoming Phase 5', icon: RotateCcw },
+  { to: '/jobs', label: 'Job Pipeline', description: 'Upcoming Phase 6', icon: Briefcase },
+  { to: '/resumes', label: 'Resume Analyzer', description: 'Upcoming Phase 7', icon: FileText },
+  { to: '/readiness', label: 'Readiness Engine', description: 'Upcoming Phase 10', icon: Gauge },
+];
+
+export function DashboardPage() {
+  const { user } = useAuth();
+  const { toast } = useToast();
+
+  const [stats, setStats] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const [addModalOpen, setAddModalOpen] = useState(false);
+
+  const loadStats = useCallback(async () => {
+    setLoading(true);
+    setError('');
+    try {
+      const data = await getProblemStats();
+      setStats(data);
+    } catch (err) {
+      setError(extractApiError(err, 'Failed to load dashboard statistics.').message);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadStats();
+  }, [loadStats]);
+
+  const handleAddProblem = async (payload) => {
+    await createProblem(payload);
+    toast({ tone: 'success', title: 'Problem added to tracker' });
+    await loadStats();
+  };
+
+  const firstName = user?.fullName?.split(' ')[0] || 'there';
+  const solvePct = stats?.totalProblems
+    ? Math.round((stats.totalSolved / stats.totalProblems) * 100)
+    : 0;
+
+  return (
+    <div className="space-y-6 pb-8">
+      {/* Welcome header */}
+      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-line pb-5">
+        <div>
+          <p className="font-metric text-xs text-ink-secondary">{formatLongDate()}</p>
+          <h2 className="mt-1 font-heading text-2xl font-semibold tracking-tight text-ink">
+            Welcome back, {firstName}
+          </h2>
+          <p className="mt-1 text-sm text-ink-secondary">
+            Consistency beats cramming. Log what you actually solve today.
+          </p>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <Link to="/dsa">
+            <Button variant="secondary" size="sm" rightIcon={ArrowRight}>
+              View all problems
+            </Button>
+          </Link>
+          <Button size="sm" leftIcon={Plus} onClick={() => setAddModalOpen(true)}>
+            Add problem
+          </Button>
+        </div>
+      </div>
+
+      {/* Error state */}
+      {error && !loading && (
+        <Card className="border-danger/35 bg-danger/10">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-2.5 text-sm text-danger">
+              <AlertCircle className="h-4 w-4 shrink-0" />
+              <span>{error}</span>
+            </div>
+            <Button variant="secondary" size="sm" leftIcon={RefreshCw} onClick={loadStats}>
+              Retry
+            </Button>
+          </div>
+        </Card>
+      )}
+
+      {/* Preparation KPI row */}
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+        {loading ? (
+          Array.from({ length: 5 }).map((_, idx) => (
+            <Card key={idx} className="space-y-3 p-4">
+              <Skeleton className="h-3 w-20" />
+              <Skeleton className="h-7 w-12" />
+              <Skeleton className="h-2.5 w-24" />
+            </Card>
+          ))
+        ) : (
+          <>
+            <StatCard
+              label="Total Solved"
+              value={stats?.totalSolved ?? 0}
+              subtitle={`${stats?.totalProblems ?? 0} tracked overall`}
+              icon={CheckCircle2}
+            />
+            <StatCard
+              label="Easy Solved"
+              value={stats?.easySolved ?? 0}
+              deltaTone="positive"
+              subtitle="Warm-up & foundations"
+            />
+            <StatCard
+              label="Medium Solved"
+              value={stats?.mediumSolved ?? 0}
+              deltaTone="warning"
+              subtitle="Core interview range"
+            />
+            <StatCard
+              label="Hard Solved"
+              value={stats?.hardSolved ?? 0}
+              deltaTone="negative"
+              subtitle="Stretch & optimization"
+              icon={Flame}
+            />
+            <StatCard
+              label="Attempted"
+              value={stats?.attempted ?? 0}
+              subtitle={`${stats?.notStarted ?? 0} not started`}
+              icon={Clock}
+            />
+          </>
+        )}
+      </div>
+
+      {/* Visualizations */}
+      {!loading && stats && stats.totalProblems === 0 ? (
+        <EmptyState
+          icon={Code2}
+          title="No DSA problems tracked yet"
+          description="Your difficulty breakdown, topic-wise progress, and recent activity will appear here as soon as you log your first problem."
+          action={
+            <Button leftIcon={Plus} onClick={() => setAddModalOpen(true)}>
+              Add your first problem
+            </Button>
+          }
+        />
+      ) : (
+        <div className="grid gap-6 lg:grid-cols-2">
+          <Card>
+            <CardHeader
+              title="Difficulty Distribution"
+              description="Tracked vs. solved problems by difficulty level."
+              action={
+                !loading && (
+                  <Badge tone="accent">{solvePct}% solved</Badge>
+                )
+              }
+            />
+            {loading ? (
+              <Skeleton className="h-[220px] w-full" />
+            ) : (
+              <DifficultyChart distribution={stats?.difficultyDistribution || []} />
+            )}
+          </Card>
+
+          <Card>
+            <CardHeader
+              title="Topic-wise Progress"
+              description="Solved vs. remaining across your most active topics."
+            />
+            {loading ? (
+              <Skeleton className="h-[220px] w-full" />
+            ) : (
+              <TopicProgressChart topics={stats?.topicProgress || []} />
+            )}
+          </Card>
+        </div>
+      )}
+
+      {/* Lower grid: Recent Activity + Topic list / Quick Actions */}
+      <div className="grid gap-6 lg:grid-cols-3">
+        <Card className="lg:col-span-2">
+          <CardHeader
+            title="Recent DSA Activity"
+            description="Your most recently updated problems."
+            action={
+              <Link
+                to="/dsa"
+                className="text-xs font-medium text-accent-text hover:underline"
+              >
+                Open tracker
+              </Link>
+            }
+          />
+          {loading ? (
+            <div className="space-y-3">
+              {Array.from({ length: 4 }).map((_, idx) => (
+                <Skeleton key={idx} className="h-12 w-full" />
+              ))}
+            </div>
+          ) : !stats?.recentActivity?.length ? (
+            <p className="rounded-control border border-dashed border-line-strong px-4 py-8 text-center text-xs text-ink-secondary">
+              No recent activity yet. Add or update a problem to see your timeline here.
+            </p>
+          ) : (
+            <div className="divide-y divide-line">
+              {stats.recentActivity.map((item) => {
+                const diffMeta = DIFFICULTY_META[item.difficulty] || { label: item.difficulty, tone: 'neutral' };
+                const statusMeta = STATUS_META[item.status] || { label: item.status, tone: 'neutral' };
+                return (
+                  <Link
+                    key={item.id}
+                    to="/dsa"
+                    className="flex flex-wrap items-center justify-between gap-3 py-3 transition-colors hover:bg-elevated/40 sm:px-2 sm:-mx-2 sm:rounded-control"
+                  >
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-medium text-ink">{item.title}</p>
+                      <p className="text-xs text-ink-secondary">
+                        {item.topic} ·{' '}
+                        <span className="font-metric">
+                          {item.dateSolved ? `Solved ${formatShortDate(item.dateSolved)}` : `Updated ${formatShortDate(item.updatedAt)}`}
+                        </span>
+                      </p>
+                    </div>
+                    <div className="flex shrink-0 items-center gap-2">
+                      <Badge tone={diffMeta.tone}>{diffMeta.label}</Badge>
+                      <Badge tone={statusMeta.tone} dot>
+                        {statusMeta.label}
+                      </Badge>
+                    </div>
+                  </Link>
+                );
+              })}
+            </div>
+          )}
+        </Card>
+
+        <div className="space-y-6">
+          {!loading && stats?.topicProgress?.length > 0 && (
+            <Card>
+              <CardHeader title="Top Topics" description="Real completion ratios." />
+              <div className="space-y-3">
+                {stats.topicProgress.slice(0, 5).map((topic) => (
+                  <ProgressBar
+                    key={topic.topic}
+                    label={`${topic.topic} (${topic.solved}/${topic.total})`}
+                    value={topic.solved}
+                    max={topic.total}
+                    tone="accent"
+                  />
+                ))}
+              </div>
+            </Card>
+          )}
+
+          <Card>
+            <CardHeader title="Quick Navigation" description="Jump across PlacementOS modules." />
+            <div className="space-y-1.5">
+              {QUICK_NAV.map((item) => {
+                const Icon = item.icon;
+                return (
+                  <Link
+                    key={item.to}
+                    to={item.to}
+                    className="flex items-center gap-3 rounded-control border border-transparent px-2.5 py-2 transition-colors hover:border-line hover:bg-elevated"
+                  >
+                    <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-control border border-line bg-elevated text-ink-secondary">
+                      <Icon className="h-3.5 w-3.5" />
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <p className="text-xs font-medium text-ink">{item.label}</p>
+                      <p className="truncate text-[11px] text-ink-secondary">{item.description}</p>
+                    </div>
+                    <ArrowRight className="h-3.5 w-3.5 text-ink-secondary/60" />
+                  </Link>
+                );
+              })}
+            </div>
+          </Card>
+        </div>
+      </div>
+
+      <ProblemFormModal
+        open={addModalOpen}
+        onClose={() => setAddModalOpen(false)}
+        onSubmit={handleAddProblem}
+        existingTopics={stats?.availableTopics || []}
+      />
+    </div>
+  );
+}

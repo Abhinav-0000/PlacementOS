@@ -1,7 +1,5 @@
 import { Navigate, Route, Routes } from 'react-router-dom';
 import {
-  LayoutDashboard,
-  Code2,
   RotateCcw,
   Mic,
   BookOpen,
@@ -12,8 +10,6 @@ import {
   Network,
   Globe,
   Settings,
-  LogIn,
-  UserPlus,
 } from 'lucide-react';
 import { AppLayout } from '@/layouts/AppLayout';
 import { AuthLayout } from '@/layouts/AuthLayout';
@@ -21,49 +17,21 @@ import { PublicPortfolioLayout } from '@/layouts/PublicPortfolioLayout';
 import { ProtectedRoute } from './ProtectedRoute';
 import { GuestRoute } from './GuestRoute';
 import { DesignSystemPage } from '@/pages/design-system/DesignSystemPage';
+import { LoginPage } from '@/pages/auth/LoginPage';
+import { RegisterPage } from '@/pages/auth/RegisterPage';
+import { DashboardPage } from '@/pages/dashboard/DashboardPage';
+import { DsaTrackerPage } from '@/pages/dsa/DsaTrackerPage';
 import { ModulePlaceholderPage } from '@/pages/ModulePlaceholderPage';
 import { NotFoundPage } from '@/pages/errors/NotFoundPage';
-import { Card } from '@/components/ui';
-
-function AuthPlaceholder({ icon, title, description }) {
-  const Icon = icon;
-  return (
-    <Card className="space-y-2 text-center">
-      <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-full border border-line bg-elevated text-accent-text">
-        <Icon className="h-5 w-5" />
-      </div>
-      <h1 className="font-heading text-lg font-semibold text-ink">{title}</h1>
-      <p className="text-xs text-ink-secondary">{description}</p>
-    </Card>
-  );
-}
 
 export function AppRouter() {
   return (
     <Routes>
-      {/* Guest / Auth routes (wired in Phase 2) */}
+      {/* Guest / Auth routes */}
       <Route element={<GuestRoute />}>
         <Route element={<AuthLayout />}>
-          <Route
-            path="/login"
-            element={
-              <AuthPlaceholder
-                icon={LogIn}
-                title="Sign in"
-                description="Authentication UI & JWT + HttpOnly refresh cookies arrive in Phase 2."
-              />
-            }
-          />
-          <Route
-            path="/register"
-            element={
-              <AuthPlaceholder
-                icon={UserPlus}
-                title="Create account"
-                description="Student registration and profile onboarding arrive in Phase 2."
-              />
-            }
-          />
+          <Route path="/login" element={<LoginPage />} />
+          <Route path="/register" element={<RegisterPage />} />
         </Route>
       </Route>
 
@@ -85,44 +53,10 @@ export function AppRouter() {
       {/* Main authenticated app shell */}
       <Route element={<ProtectedRoute />}>
         <Route element={<AppLayout />}>
-          <Route path="/" element={<Navigate to="/design-system" replace />} />
+          <Route path="/" element={<Navigate to="/dashboard" replace />} />
           <Route path="/design-system" element={<DesignSystemPage />} />
-
-          <Route
-            path="/dashboard"
-            element={
-              <ModulePlaceholderPage
-                icon={LayoutDashboard}
-                title="Career Dashboard"
-                phase="Phase 3"
-                summary="Unified overview of DSA stats, technical skill evidence, active applications, mock interviews, weekly activity, daily goals, and readiness."
-                plannedFeatures={[
-                  'Role-specific readiness card & KPI row',
-                  'Weekly activity chart (Recharts)',
-                  'Daily goals & quick task checklist',
-                  'Upcoming revisions & active pattern alerts',
-                ]}
-              />
-            }
-          />
-
-          <Route
-            path="/dsa"
-            element={
-              <ModulePlaceholderPage
-                icon={Code2}
-                title="Intelligent DSA Tracker"
-                phase="Phase 4"
-                summary="Log coding problems with solve outcome, solving time, confidence rating, approach journal, and mistake tracking."
-                plannedFeatures={[
-                  'Catalog + custom problem management',
-                  'Independent vs hint vs editorial tracking',
-                  'Approach journal & mistakes history',
-                  'Difficulty, topic & weak-spot analytics',
-                ]}
-              />
-            }
-          />
+          <Route path="/dashboard" element={<DashboardPage />} />
+          <Route path="/dsa" element={<DsaTrackerPage />} />
 
           <Route
             path="/revisions"
