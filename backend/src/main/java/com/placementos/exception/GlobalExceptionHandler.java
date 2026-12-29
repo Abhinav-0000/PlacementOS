@@ -4,6 +4,7 @@ import com.placementos.common.ApiErrorResponse;
 import com.placementos.common.FieldValidationError;
 import com.placementos.common.RequestIdFilter;
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.validation.ConstraintViolationException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -56,6 +57,17 @@ public class GlobalExceptionHandler {
     ) {
         String message = "Invalid value for parameter '" + ex.getName() + "'";
         return build(HttpStatus.BAD_REQUEST, "INVALID_PARAMETER", message, List.of(), request);
+    }
+
+    @ExceptionHandler(ConstraintViolationException.class)
+    public ResponseEntity<ApiErrorResponse> handleConstraintViolation(
+            ConstraintViolationException ex,
+            HttpServletRequest request
+    ) {
+        List<FieldValidationError> errors = ex.getConstraintViolations().stream()
+                .map(v -> new FieldValidationError(v.getPropertyPath().toString(), v.getMessage()))
+                .toList();
+        return build(HttpStatus.BAD_REQUEST, "VALIDATION_ERROR", "Request parameter validation failed", errors, request);
     }
 
     @ExceptionHandler({BadCredentialsException.class, AuthenticationException.class})

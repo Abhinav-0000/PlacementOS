@@ -28,6 +28,7 @@ import { DifficultyChart } from '@/components/charts/DifficultyChart';
 import { TopicProgressChart } from '@/components/charts/TopicProgressChart';
 import { ProblemFormModal } from '@/components/domain/dsa/ProblemFormModal';
 import { createProblem, getProblemStats } from '@/api/problemsApi';
+import { getRevisionStats } from '@/api/revisionsApi';
 import { extractApiError } from '@/api/axiosClient';
 import { useAuth, useToast } from '@/hooks';
 import {
@@ -39,7 +40,7 @@ import {
 
 const QUICK_NAV = [
   { to: '/dsa', label: 'DSA Tracker', description: 'Browse & filter your problems', icon: Code2 },
-  { to: '/revisions', label: 'Revisions', description: 'Upcoming Phase 5', icon: RotateCcw },
+  { to: '/revisions', label: 'Revisions', description: 'Adaptive spaced repetition', icon: RotateCcw },
   { to: '/jobs', label: 'Job Pipeline', description: 'Upcoming Phase 6', icon: Briefcase },
   { to: '/resumes', label: 'Resume Analyzer', description: 'Upcoming Phase 7', icon: FileText },
   { to: '/readiness', label: 'Readiness Engine', description: 'Upcoming Phase 10', icon: Gauge },
@@ -50,6 +51,7 @@ export function DashboardPage() {
   const { toast } = useToast();
 
   const [stats, setStats] = useState(null);
+  const [revisionStats, setRevisionStats] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [addModalOpen, setAddModalOpen] = useState(false);
@@ -57,14 +59,22 @@ export function DashboardPage() {
   const loadStats = useCallback(async () => {
     setLoading(true);
     setError('');
-    try {
-      const data = await getProblemStats();
-      setStats(data);
-    } catch (err) {
-      setError(extractApiError(err, 'Failed to load dashboard statistics.').message);
-    } finally {
-      setLoading(false);
+    const [problemResult, revisionResult] = await Promise.allSettled([
+      getProblemStats(),
+      getRevisionStats(),
+    ]);
+
+    if (problemResult.status === 'fulfilled') {
+      setStats(problemResult.value);
+    } else {
+      setError(extractApiError(problemResult.reason, 'Failed to load dashboard statistics.').message);
     }
+
+    if (revisionResult.status === 'fulfilled') {
+      setRevisionStats(revisionResult.value);
+    }
+
+    setLoading(false);
   }, []);
 
   useEffect(() => {
@@ -274,6 +284,57 @@ export function DashboardPage() {
         </Card>
 
         <div className="space-y-6">
+          <Card>
+            <CardHeader
+              title="Revision Queue"
+              description={revisionStats?.timezone ? `Schedule (${revisionStats.timezone})` : 'Adaptive spaced repetition'}
+              action={
+                <Link to="/revisions" className="text-xs font-medium text-accent-text hover:underline">
+                  Open
+                </Link>
+              }
+            />
+            {loading ? (
+              <Skeleton className="h-24 w-full" />
+            ) : revisionStats ? (
+              <div className="space-y-3">
+                <div className="grid grid-cols-3 gap-2">
+                  <div className="rounded-control border border-line bg-elevated/60 p-2.5 text-center">
+                    <p className="font-metric text-lg font-semibold text-ink">
+                      {revisionStats.dueTodayCount + revisionStats.awaitingFirstReviewCount}
+                    </p>
+                    <p className="text-[10px] text-ink-secondary">Due / New</p>
+                  </div>
+                  <div className="rounded-control border border-line bg-elevated/60 p-2.5 text-center">
+                    <p
+                      className={`font-metric text-lg font-semibold ${
+                        revisionStats.overdueCount > 0 ? 'text-danger' : 'text-ink'
+                      }`}
+                    >
+                      {revisionStats.overdueCount}
+                    </p>
+                    <p className="text-[10px] text-ink-secondary">Overdue</p>
+                  </div>
+                  <div className="rounded-control border border-line bg-elevated/60 p-2.5 text-center">
+                    <p className="font-metric text-lg font-semibold text-success">
+                      {revisionStats.completedTotal}
+                    </p>
+                    <p className="text-[10px] text-ink-secondary">Completed</p>
+                  </div>
+                </div>
+                <Link to="/revisions" className="block">
+                  <Button variant="secondary" size="sm" className="w-full" leftIcon={RotateCcw}>
+                    Start Revision Session
+                  </Button>
+                </Link>
+              </div>
+            ) : (
+              <p className="text-xs text-ink-secondary">
+                Revision statistics are temporarily unavailable.
+              </p>
+            )}
+          </Card>
+
           {!loading && stats?.topicProgress?.length > 0 && (
             <Card>
               <CardHeader title="Top Topics" description="Real completion ratios." />

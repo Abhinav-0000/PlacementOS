@@ -22,3 +22,5 @@ placementos:
     issuer: placementos-test
   cors:
     allowed-origins: http://localhost:5173
+  revision:
+    default-timezone: Asia/Kolkata

@@ -30,7 +30,8 @@ import java.time.LocalDate;
                 @Index(name = "idx_dsa_problems_user_status", columnList = "user_id, status"),
                 @Index(name = "idx_dsa_problems_user_difficulty", columnList = "user_id, difficulty"),
                 @Index(name = "idx_dsa_problems_user_topic", columnList = "user_id, topic"),
-                @Index(name = "idx_dsa_problems_user_date_solved", columnList = "user_id, date_solved")
+                @Index(name = "idx_dsa_problems_user_date_solved", columnList = "user_id, date_solved"),
+                @Index(name = "idx_dsa_problems_user_next_review", columnList = "user_id, next_review_at")
         }
 )
 @EntityListeners(AuditingEntityListener.class)
@@ -66,6 +67,21 @@ public class DsaProblem {
 
     @Column(name = "date_solved")
     private LocalDate dateSolved;
+
+    @Column(name = "next_review_at")
+    private Instant nextReviewAt;
+
+    @Column(name = "last_reviewed_at")
+    private Instant lastReviewedAt;
+
+    @Column(name = "current_interval_days", nullable = false, columnDefinition = "int default 0")
+    private int currentIntervalDays = 0;
+
+    @Column(name = "revision_count", nullable = false, columnDefinition = "int default 0")
+    private int revisionCount = 0;
+
+    @Column(name = "revision_streak", nullable = false, columnDefinition = "int default 0")
+    private int revisionStreak = 0;
 
     @CreatedDate
     @Column(name = "created_at", nullable = false, updatable = false)
@@ -188,5 +204,45 @@ public class DsaProblem {
 
     public Instant getUpdatedAt() {
         return updatedAt;
+    }
+
+    public Instant getNextReviewAt() {
+        return nextReviewAt;
+    }
+
+    public void setNextReviewAt(Instant nextReviewAt) {
+        this.nextReviewAt = nextReviewAt;
+    }
+
+    public Instant getLastReviewedAt() {
+        return lastReviewedAt;
+    }
+
+    public void setLastReviewedAt(Instant lastReviewedAt) {
+        this.lastReviewedAt = lastReviewedAt;
+    }
+
+    public int getCurrentIntervalDays() {
+        return currentIntervalDays;
+    }
+
+    public void setCurrentIntervalDays(int currentIntervalDays) {
+        this.currentIntervalDays = currentIntervalDays;
+    }
+
+    public int getRevisionCount() {
+        return revisionCount;
+    }
+
+    public void setRevisionCount(int revisionCount) {
+        this.revisionCount = revisionCount;
+    }
+
+    public int getRevisionStreak() {
+        return revisionStreak;
+    }
+
+    public void setRevisionStreak(int revisionStreak) {
+        this.revisionStreak = revisionStreak;
     }
 }

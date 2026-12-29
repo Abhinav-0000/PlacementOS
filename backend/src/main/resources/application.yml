@@ -33,3 +33,5 @@ placementos:
     issuer: placementos-api
   cors:
     allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:5173}
+  revision:
+    default-timezone: ${DEFAULT_TIMEZONE:Asia/Kolkata}

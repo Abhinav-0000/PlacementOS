@@ -1,6 +1,5 @@
 import { Navigate, Route, Routes } from 'react-router-dom';
 import {
-  RotateCcw,
   Mic,
   BookOpen,
   Briefcase,
@@ -21,6 +20,7 @@ import { LoginPage } from '@/pages/auth/LoginPage';
 import { RegisterPage } from '@/pages/auth/RegisterPage';
 import { DashboardPage } from '@/pages/dashboard/DashboardPage';
 import { DsaTrackerPage } from '@/pages/dsa/DsaTrackerPage';
+import { RevisionsPage } from '@/pages/revisions/RevisionsPage';
 import { ModulePlaceholderPage } from '@/pages/ModulePlaceholderPage';
 import { NotFoundPage } from '@/pages/errors/NotFoundPage';
 
@@ -57,24 +57,7 @@ export function AppRouter() {
           <Route path="/design-system" element={<DesignSystemPage />} />
           <Route path="/dashboard" element={<DashboardPage />} />
           <Route path="/dsa" element={<DsaTrackerPage />} />
-
-          <Route
-            path="/revisions"
-            element={
-              <ModulePlaceholderPage
-                icon={RotateCcw}
-                title="Adaptive Revision Engine"
-                phase="Phase 5"
-                summary="Modified SM-2 spaced repetition adapting intervals from recall performance, confidence, solving time, and lapse history."
-                plannedFeatures={[
-                  'Overdue, Today & Upcoming revision queues',
-                  'Explainable interval recalculation',
-                  'Immutable revision audit timeline',
-                  'Automatic weak-spot detection',
-                ]}
-              />
-            }
-          />
+          <Route path="/revisions" element={<RevisionsPage />} />
 
           <Route
             path="/jobs"

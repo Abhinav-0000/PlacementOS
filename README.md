@@ -4,8 +4,8 @@
 
 An AI-powered career intelligence and placement preparation platform built as a calm, minimal, developer-grade SaaS workspace for college students and fresh graduates.
 
-> **Status:** `Phase 1 Complete — Frontend Foundation & Design System`
-> Backend implementation has not started yet. Awaiting review and approval before beginning **Phase 2: Authentication & User Profiles**.
+> **Status:** `Phase 4 Complete — Adaptive Revision System`
+> Awaiting review and approval before starting **Phase 5**.
 
 ---
 
@@ -85,6 +85,85 @@ Spring Boot API (Controller → Service / Intelligence Engines → Repository)
 
 ---
 
+## Implemented API Endpoints (Phases 2–3)
+
+Base path: `/api/v1`
+
+| Method | Endpoint | Auth | Purpose |
+| --- | --- | --- | --- |
+| `GET` | `/api/v1/health` | Public | Service health check (`UP`) |
+| `POST` | `/api/v1/auth/register` | Public | Register account (BCrypt hash, returns JWT + safe user) |
+| `POST` | `/api/v1/auth/login` | Public | Authenticate user (returns JWT + safe user) |
+| `GET` | `/api/v1/auth/me` | JWT | Return currently authenticated user |
+| `GET` | `/api/v1/problems` | JWT | List user's DSA problems (`difficulty`, `topic`, `status`, `search`) |
+| `GET` | `/api/v1/problems/stats` | JWT | Aggregate counts, difficulty distribution, topic progress, recent activity |
+| `GET` | `/api/v1/problems/{id}` | JWT | Get a single owned problem (`404` if missing or owned by another user) |
+| `POST` | `/api/v1/problems` | JWT | Create a DSA problem owned by the authenticated user |
+| `PUT` | `/api/v1/problems/{id}` | JWT | Update an owned problem |
+| `DELETE` | `/api/v1/problems/{id}` | JWT | Delete an owned problem (`204 No Content`, cascades revisions) |
+| `GET` | `/api/v1/revisions/due` | JWT | Overdue, due-today, and solved problems awaiting first revision (`Asia/Kolkata` default) |
+| `GET` | `/api/v1/revisions/upcoming` | JWT | Upcoming scheduled revisions (`?days=1..180`, default `30`) |
+| `GET` | `/api/v1/revisions/stats` | JWT | Live due/overdue/upcoming/completed counts, independent rate, avg confidence |
+| `GET` | `/api/v1/revisions/history` | JWT | Chronological revision history (`?problemId=` optional) |
+| `POST` | `/api/v1/revisions/{problemId}/review` | JWT | Record revision attempt & compute next adaptive interval with explanation |
+
+## Database Tables (Currently Implemented)
+
+- `users`: `id`, `full_name`, `email` (unique), `password_hash`, `created_at`, `updated_at`
+- `dsa_problems`: `id`, `user_id` (FK → `users.id`), `title`, `problem_url`, `difficulty` (`EASY` / `MEDIUM` / `HARD`), `topic`, `status` (`NOT_STARTED` / `ATTEMPTED` / `SOLVED`), `notes`, `date_solved`, `next_review_at`, `last_reviewed_at`, `current_interval_days`, `revision_count`, `revision_streak`, `created_at`, `updated_at`
+  - Indexes: `idx_dsa_problems_user_id`, `idx_dsa_problems_user_status`, `idx_dsa_problems_user_difficulty`, `idx_dsa_problems_user_topic`, `idx_dsa_problems_user_date_solved`, `idx_dsa_problems_user_next_review`
+- `dsa_revisions`: `id`, `user_id` (FK → `users.id`), `problem_id` (FK → `dsa_problems.id` `ON DELETE CASCADE`), `recall_result` (`FORGOT` / `DIFFICULT` / `GOOD` / `EASY`), `confidence` (`1–5`), `time_taken_minutes`, `solved_independently`, `notes`, `previous_interval_days`, `new_interval_days`, `explanation`, `reviewed_at`, `next_review_at`, `created_at`
+  - Indexes: `idx_dsa_revisions_user_reviewed_at`, `idx_dsa_revisions_user_problem`, `idx_dsa_revisions_problem_reviewed_at`
+
+## Environment Variables & Local Setup
+
+### Backend (`backend/.env.example`)
+
+| Variable | Description |
+| --- | --- |
+| `SPRING_PROFILES_ACTIVE` | Active profile (`dev` uses `ddl-auto: update`; base uses `validate`) |
+| `SERVER_PORT` | HTTP port (default `8080`) |
+| `DB_URL` | MySQL JDBC URL (e.g. `jdbc:mysql://localhost:3306/placementos?...`) |
+| `DB_USERNAME` | MySQL username |
+| `DB_PASSWORD` | MySQL password |
+| `JWT_SECRET` | Random secret ≥ 32 bytes / 256 bits (`openssl rand -base64 48`) |
+| `JWT_EXPIRATION_MS` | Token lifetime in ms (default `900000` = 15 min) |
+| `CORS_ALLOWED_ORIGINS` | Comma-separated origins (default `http://localhost:5173`) |
+| `DEFAULT_TIMEZONE` | Default timezone for due/overdue revision buckets (default `Asia/Kolkata`) |
+
+### Frontend (`frontend/.env.example`)
+
+| Variable | Description |
+| --- | --- |
+| `VITE_API_BASE_URL` | API base URL (default `/api/v1`, proxied to `http://localhost:8080` in Vite dev server) |
+
+### Running Locally
+
+1. **Create database:**
+   ```sql
+   CREATE DATABASE placementos CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+   ```
+2. **Start backend:**
+   ```bash
+   cd backend
+   export DB_URL="jdbc:mysql://localhost:3306/placementos?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC&characterEncoding=UTF-8"
+   export DB_USERNAME="your_mysql_username"
+   export DB_PASSWORD="your_mysql_password"
+   export JWT_SECRET="$(openssl rand -base64 48)"
+   mvn spring-boot:run
+   ```
+3. **Start frontend:**
+   ```bash
+   cd frontend
+   npm install
+   npm run dev
+   ```
+   Open `http://localhost:5173`.
+
+> **Auth token storage note (Phase 3):** Because refresh-token cookies are not yet implemented in the backend, the frontend currently stores the short-lived JWT access token in `localStorage` (`placementos_access_token`) so sessions persist across page refreshes, validates it on mount via `GET /api/v1/auth/me`, never logs it, and clears it immediately on logout or `401`. Trade-off: `localStorage` is accessible to JavaScript if an XSS vulnerability exists. Upgrading to in-memory access tokens + `Secure; HttpOnly` refresh-token rotation cookies is planned for the auth hardening step.
+
+---
+
 ## Documentation Index
 
 | Document | Purpose |
@@ -103,10 +182,11 @@ Spring Boot API (Controller → Service / Intelligence Engines → Repository)
 | Phase | Milestone | Status |
 | --- | --- | --- |
 | **Phase 0** | Architecture & Documentation | Complete |
-| **Phase 1** | Frontend Foundation & Design System | Complete (Awaiting Approval) |
-| Phase 2 | Authentication & User Profiles | Planned |
-| Phase 3 | Career Dashboard | Planned |
-| Phase 4 | Intelligent DSA Tracker | Planned |
+| **Phase 1** | Frontend Foundation & Design System | Complete |
+| **Phase 2** | Backend Foundation & Authentication | Complete |
+| **Phase 3** | Auth Integration, Career Dashboard & DSA Tracker | Complete |
+| **Phase 4** | Adaptive Revision System | Complete (Awaiting Approval) |
+| Phase 5 | Next Phase (Planned) | Planned |
 | Phase 5 | Adaptive Revision Engine | Planned |
 | Phase 6 | Job Application Manager | Planned |
 | Phase 7 | AI Resume Analyzer | Planned |

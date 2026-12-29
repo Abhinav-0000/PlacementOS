@@ -10,6 +10,7 @@ import com.placementos.entity.ProblemStatus;
 import com.placementos.entity.User;
 import com.placementos.exception.ResourceNotFoundException;
 import com.placementos.repository.DsaProblemRepository;
+import com.placementos.repository.DsaRevisionRepository;
 import com.placementos.repository.UserRepository;
 import jakarta.persistence.criteria.Predicate;
 import org.springframework.data.domain.Sort;
@@ -33,13 +34,16 @@ public class DsaProblemService {
     private static final int RECENT_ACTIVITY_LIMIT = 6;
 
     private final DsaProblemRepository problemRepository;
+    private final DsaRevisionRepository revisionRepository;
     private final UserRepository userRepository;
 
     public DsaProblemService(
             DsaProblemRepository problemRepository,
+            DsaRevisionRepository revisionRepository,
             UserRepository userRepository
     ) {
         this.problemRepository = problemRepository;
+        this.revisionRepository = revisionRepository;
         this.userRepository = userRepository;
     }
 
@@ -124,6 +128,8 @@ public class DsaProblemService {
     @Transactional
     public void deleteProblem(Long userId, Long problemId) {
         DsaProblem problem = findOwnedProblem(userId, problemId);
+        // Clean child revision records explicitly before deleting the parent problem
+        revisionRepository.deleteAllByProblemIdAndUserId(problemId, userId);
         problemRepository.delete(problem);
     }
 

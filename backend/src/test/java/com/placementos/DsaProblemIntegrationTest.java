@@ -8,6 +8,7 @@ import com.placementos.dto.problem.UpdateProblemRequest;
 import com.placementos.entity.Difficulty;
 import com.placementos.entity.ProblemStatus;
 import com.placementos.repository.DsaProblemRepository;
+import com.placementos.repository.DsaRevisionRepository;
 import com.placementos.repository.UserRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -40,6 +41,9 @@ class DsaProblemIntegrationTest {
     private ObjectMapper objectMapper;
 
     @Autowired
+    private DsaRevisionRepository revisionRepository;
+
+    @Autowired
     private DsaProblemRepository problemRepository;
 
     @Autowired
@@ -47,6 +51,7 @@ class DsaProblemIntegrationTest {
 
     @BeforeEach
     void setUp() {
+        revisionRepository.deleteAll();
         problemRepository.deleteAll();
         userRepository.deleteAll();
     }

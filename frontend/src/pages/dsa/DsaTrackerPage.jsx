@@ -6,6 +6,7 @@ import {
   Pencil,
   Trash2,
   Eye,
+  RotateCcw,
   Code2,
   AlertCircle,
   RefreshCw,
@@ -24,6 +25,7 @@ import {
 } from '@/components/ui';
 import { ProblemFormModal } from '@/components/domain/dsa/ProblemFormModal';
 import { ProblemDetailDrawer } from '@/components/domain/dsa/ProblemDetailDrawer';
+import { RecordRevisionModal } from '@/components/domain/revision/RecordRevisionModal';
 import {
   createProblem,
   deleteProblem,
@@ -61,6 +63,7 @@ export function DsaTrackerPage() {
   const [formOpen, setFormOpen] = useState(false);
   const [editingProblem, setEditingProblem] = useState(null);
   const [viewingProblem, setViewingProblem] = useState(null);
+  const [reviewingProblem, setReviewingProblem] = useState(null);
   const [deletingProblem, setDeletingProblem] = useState(null);
   const [deleteLoading, setDeleteLoading] = useState(false);
   const [statusUpdatingId, setStatusUpdatingId] = useState(null);
@@ -384,6 +387,15 @@ export function DsaTrackerPage() {
                       <div className="flex items-center justify-end gap-1">
                         <button
                           type="button"
+                          onClick={() => setReviewingProblem(problem)}
+                          aria-label={`Review ${problem.title}`}
+                          title="Record revision"
+                          className="rounded-control p-1.5 text-ink-secondary transition-colors hover:bg-accent/15 hover:text-accent-text"
+                        >
+                          <RotateCcw className="h-3.5 w-3.5" />
+                        </button>
+                        <button
+                          type="button"
                           onClick={() => setViewingProblem(problem)}
                           aria-label={`View ${problem.title}`}
                           className="rounded-control p-1.5 text-ink-secondary transition-colors hover:bg-subtle hover:text-ink"
@@ -436,6 +448,19 @@ export function DsaTrackerPage() {
         onDelete={(problem) => {
           setViewingProblem(null);
           setDeletingProblem(problem);
+        }}
+      />
+
+      <RecordRevisionModal
+        open={Boolean(reviewingProblem)}
+        onClose={() => setReviewingProblem(null)}
+        problem={reviewingProblem}
+        onCompleted={async (submission) => {
+          toast({
+            tone: 'success',
+            title: `Next review in ${submission.newIntervalDays} ${submission.newIntervalDays === 1 ? 'day' : 'days'}`,
+          });
+          await loadData();
         }}
       />
 
