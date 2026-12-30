@@ -29,6 +29,7 @@ import { TopicProgressChart } from '@/components/charts/TopicProgressChart';
 import { ProblemFormModal } from '@/components/domain/dsa/ProblemFormModal';
 import { createProblem, getProblemStats } from '@/api/problemsApi';
 import { getRevisionStats } from '@/api/revisionsApi';
+import { getJobAnalytics } from '@/api/jobsApi';
 import { extractApiError } from '@/api/axiosClient';
 import { useAuth, useToast } from '@/hooks';
 import {
@@ -41,7 +42,7 @@ import {
 const QUICK_NAV = [
   { to: '/dsa', label: 'DSA Tracker', description: 'Browse & filter your problems', icon: Code2 },
   { to: '/revisions', label: 'Revisions', description: 'Adaptive spaced repetition', icon: RotateCcw },
-  { to: '/jobs', label: 'Job Pipeline', description: 'Upcoming Phase 6', icon: Briefcase },
+  { to: '/jobs', label: 'Job Applications', description: 'Track roles, rounds & timelines', icon: Briefcase },
   { to: '/resumes', label: 'Resume Analyzer', description: 'Upcoming Phase 7', icon: FileText },
   { to: '/readiness', label: 'Readiness Engine', description: 'Upcoming Phase 10', icon: Gauge },
 ];
@@ -52,6 +53,7 @@ export function DashboardPage() {
 
   const [stats, setStats] = useState(null);
   const [revisionStats, setRevisionStats] = useState(null);
+  const [jobStats, setJobStats] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [addModalOpen, setAddModalOpen] = useState(false);
@@ -59,9 +61,10 @@ export function DashboardPage() {
   const loadStats = useCallback(async () => {
     setLoading(true);
     setError('');
-    const [problemResult, revisionResult] = await Promise.allSettled([
+    const [problemResult, revisionResult, jobResult] = await Promise.allSettled([
       getProblemStats(),
       getRevisionStats(),
+      getJobAnalytics(),
     ]);
 
     if (problemResult.status === 'fulfilled') {
@@ -72,6 +75,12 @@ export function DashboardPage() {
 
     if (revisionResult.status === 'fulfilled') {
       setRevisionStats(revisionResult.value);
+    }
+
+    if (jobResult.status === 'fulfilled') {
+      setJobStats(jobResult.value);
+    } else {
+      setJobStats(null);
     }
 
     setLoading(false);
@@ -331,6 +340,80 @@ export function DashboardPage() {
             ) : (
               <p className="text-xs text-ink-secondary">
                 Revision statistics are temporarily unavailable.
+              </p>
+            )}
+          </Card>
+
+          <Card>
+            <CardHeader
+              title="Job Applications"
+              description={jobStats?.timezone ? `Pipeline (${jobStats.timezone})` : 'Roles, interviews & offers'}
+              action={
+                <Link to="/jobs" className="text-xs font-medium text-accent-text hover:underline">
+                  Open
+                </Link>
+              }
+            />
+            {loading ? (
+              <Skeleton className="h-28 w-full" />
+            ) : jobStats ? (
+              <div className="space-y-3">
+                <div className="grid grid-cols-2 gap-2">
+                  <div className="rounded-control border border-line bg-elevated/60 p-2.5 text-center">
+                    <p className="font-metric text-lg font-semibold text-ink">
+                      {jobStats.totalApplications}
+                    </p>
+                    <p className="text-[10px] text-ink-secondary">Total</p>
+                  </div>
+                  <div className="rounded-control border border-line bg-elevated/60 p-2.5 text-center">
+                    <p className="font-metric text-lg font-semibold text-secondary-text">
+                      {jobStats.activeApplications}
+                    </p>
+                    <p className="text-[10px] text-ink-secondary">Active</p>
+                  </div>
+                  <div className="rounded-control border border-line bg-elevated/60 p-2.5 text-center">
+                    <p className="font-metric text-lg font-semibold text-accent-text">
+                      {jobStats.interviewCount}
+                    </p>
+                    <p className="text-[10px] text-ink-secondary">Interviews</p>
+                  </div>
+                  <div className="rounded-control border border-line bg-elevated/60 p-2.5 text-center">
+                    <p className="font-metric text-lg font-semibold text-success">
+                      {jobStats.offerCount}
+                    </p>
+                    <p className="text-[10px] text-ink-secondary">Offers</p>
+                  </div>
+                </div>
+
+                <div className="rounded-control border border-line bg-elevated/40 px-3 py-2 text-xs text-ink-secondary">
+                  {jobStats.upcomingDeadlines?.length > 0 ? (
+                    <Link
+                      to={`/jobs/${jobStats.upcomingDeadlines[0].id}`}
+                      className="flex items-center justify-between gap-2 transition-colors hover:text-ink"
+                    >
+                      <span className="truncate">
+                        {jobStats.upcomingDeadlines.length} deadline
+                        {jobStats.upcomingDeadlines.length === 1 ? '' : 's'} ·{' '}
+                        {jobStats.upcomingDeadlines[0].companyName}
+                      </span>
+                      <span className="shrink-0 font-metric text-warning">
+                        {formatShortDate(jobStats.upcomingDeadlines[0].applicationDeadline)}
+                      </span>
+                    </Link>
+                  ) : (
+                    <span>No upcoming deadlines in the next 14 days.</span>
+                  )}
+                </div>
+
+                <Link to="/jobs" className="block">
+                  <Button variant="secondary" size="sm" className="w-full" leftIcon={Briefcase}>
+                    Open Job Tracker
+                  </Button>
+                </Link>
+              </div>
+            ) : (
+              <p className="text-xs text-ink-secondary">
+                Job application analytics are temporarily unavailable.
               </p>
             )}
           </Card>

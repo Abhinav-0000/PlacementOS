@@ -4,8 +4,8 @@
 
 An AI-powered career intelligence and placement preparation platform built as a calm, minimal, developer-grade SaaS workspace for college students and fresh graduates.
 
-> **Status:** `Phase 4 Complete — Adaptive Revision System`
-> Awaiting review and approval before starting **Phase 5**.
+> **Status:** `Phase 5 Complete — Job Application Tracker`
+> Awaiting review and approval before starting **Phase 6**.
 
 ---
 
@@ -85,7 +85,7 @@ Spring Boot API (Controller → Service / Intelligence Engines → Repository)
 
 ---
 
-## Implemented API Endpoints (Phases 2–3)
+## Implemented API Endpoints (Phases 2–5)
 
 Base path: `/api/v1`
 
@@ -106,6 +106,29 @@ Base path: `/api/v1`
 | `GET` | `/api/v1/revisions/stats` | JWT | Live due/overdue/upcoming/completed counts, independent rate, avg confidence |
 | `GET` | `/api/v1/revisions/history` | JWT | Chronological revision history (`?problemId=` optional) |
 | `POST` | `/api/v1/revisions/{problemId}/review` | JWT | Record revision attempt & compute next adaptive interval with explanation |
+| `GET` | `/api/v1/jobs` | JWT | List job applications (`search`, `status`, `location`, allowlisted `sortBy`/`sortDir`) |
+| `GET` | `/api/v1/jobs/analytics` | JWT | Historical status-based funnel metrics, deadlines, scheduled rounds & monthly trend |
+| `GET` | `/api/v1/jobs/{id}` | JWT | Full application detail including ordered interview rounds & immutable timeline |
+| `POST` | `/api/v1/jobs` | JWT | Create job application + initial `CREATED` event (preserves non-`SAVED` status) |
+| `PUT` | `/api/v1/jobs/{id}` | JWT | Update job application + timeline event (`STATUS_CHANGED` or `DETAILS_UPDATED`) |
+| `PATCH` | `/api/v1/jobs/{id}/status` | JWT | Quick status transition + `STATUS_CHANGED` event with optional note |
+| `DELETE` | `/api/v1/jobs/{id}` | JWT | Delete application + cascade child rounds & timeline events (`204 No Content`) |
+| `POST` | `/api/v1/jobs/{id}/rounds` | JWT | Add interview/selection round (`409` on duplicate round number) |
+| `PUT` | `/api/v1/jobs/{id}/rounds/{roundId}` | JWT | Update interview/selection round + `ROUND_UPDATED` timeline event |
+| `DELETE` | `/api/v1/jobs/{id}/rounds/{roundId}` | JWT | Remove interview/selection round + `ROUND_DELETED` timeline event |
+
+## Job Application Tracker (Phase 5)
+
+- **Core Features:** Full CRUD (company, role, description, validated `http://`/`https://` URL, location, deadline, status, applied date, notes), quick status transitions (`SAVED`, `APPLIED`, `OA`, `INTERVIEW`, `OFFER`, `REJECTED`), debounced search, status/location filters, and allowlisted sorting.
+- **Interview Round Management:** Ordered rounds per application with type (`OA`, `TECHNICAL`, `SYSTEM_DESIGN`, `MANAGERIAL`, `HR`, `OTHER`), scheduled date/time (UTC stored, displayed in user/configured timezone), outcome (`SCHEDULED`, `PENDING`, `PASSED`, `FAILED`, `CANCELLED`), and notes. Protected by DB unique constraint `uk_job_rounds_app_number` on `(job_application_id, round_number)`.
+- **Application Timeline:** Immutable chronological log (`job_application_events`) capturing creation, structured `previous_status → new_status` transitions, detail updates, and round additions/updates/removals.
+- **Historical Status-Based Analytics:** Computed over **unique applications** (never inflated by event count) using both current status and immutable event history so moves like `INTERVIEW → REJECTED` retain funnel credit:
+  - `everSubmittedCount` = unique apps that ever reached `APPLIED`, `OA`, `INTERVIEW`, `OFFER`, or `REJECTED` (excludes `SAVED`-only).
+  - `responseRate` = `(unique apps ever reaching OA, INTERVIEW, or OFFER) / everSubmittedCount × 100`
+  - `interviewRate` = `(unique apps ever reaching INTERVIEW) / everSubmittedCount × 100`
+  - `offerRate` = `(unique apps ever reaching OFFER) / everSubmittedCount × 100`
+  - All rates return `0.0` when `everSubmittedCount == 0` (rounded to 1 decimal place).
+- **Timezone & Architecture Decisions:** Modular monolith architecture preserved. All timestamps stored in UTC (`Instant`), while `applied_at`, deadline windows (14 days), upcoming round cutoffs, and monthly trends reuse the configurable `DEFAULT_TIMEZONE` (`Asia/Kolkata` default).
 
 ## Database Tables (Currently Implemented)
 
@@ -114,6 +137,12 @@ Base path: `/api/v1`
   - Indexes: `idx_dsa_problems_user_id`, `idx_dsa_problems_user_status`, `idx_dsa_problems_user_difficulty`, `idx_dsa_problems_user_topic`, `idx_dsa_problems_user_date_solved`, `idx_dsa_problems_user_next_review`
 - `dsa_revisions`: `id`, `user_id` (FK → `users.id`), `problem_id` (FK → `dsa_problems.id` `ON DELETE CASCADE`), `recall_result` (`FORGOT` / `DIFFICULT` / `GOOD` / `EASY`), `confidence` (`1–5`), `time_taken_minutes`, `solved_independently`, `notes`, `previous_interval_days`, `new_interval_days`, `explanation`, `reviewed_at`, `next_review_at`, `created_at`
   - Indexes: `idx_dsa_revisions_user_reviewed_at`, `idx_dsa_revisions_user_problem`, `idx_dsa_revisions_problem_reviewed_at`
+- `job_applications`: `id`, `user_id` (FK → `users.id`), `company_name`, `job_role`, `job_description`, `job_url`, `location`, `application_deadline`, `status` (`SAVED` / `APPLIED` / `OA` / `INTERVIEW` / `OFFER` / `REJECTED`), `applied_at`, `notes`, `created_at`, `updated_at`
+  - Indexes: `idx_job_apps_user_id`, `idx_job_apps_user_status`, `idx_job_apps_user_deadline`, `idx_job_apps_user_updated`
+- `job_interview_rounds`: `id`, `user_id` (FK → `users.id`), `job_application_id` (FK → `job_applications.id` `ON DELETE CASCADE`), `round_number`, `round_name`, `round_type`, `scheduled_at`, `outcome`, `notes`, `created_at`, `updated_at`
+  - Constraints/Indexes: `UNIQUE uk_job_rounds_app_number (job_application_id, round_number)`, `idx_job_rounds_user_scheduled`, `idx_job_rounds_app_id`
+- `job_application_events`: `id`, `user_id` (FK → `users.id`), `job_application_id` (FK → `job_applications.id` `ON DELETE CASCADE`), `event_type`, `previous_status`, `new_status`, `title`, `details`, `occurred_at`
+  - Indexes: `idx_job_events_app_occurred`, `idx_job_events_user_occurred`, `idx_job_events_user_new_status`
 
 ## Environment Variables & Local Setup
 
@@ -129,7 +158,7 @@ Base path: `/api/v1`
 | `JWT_SECRET` | Random secret ≥ 32 bytes / 256 bits (`openssl rand -base64 48`) |
 | `JWT_EXPIRATION_MS` | Token lifetime in ms (default `900000` = 15 min) |
 | `CORS_ALLOWED_ORIGINS` | Comma-separated origins (default `http://localhost:5173`) |
-| `DEFAULT_TIMEZONE` | Default timezone for due/overdue revision buckets (default `Asia/Kolkata`) |
+| `DEFAULT_TIMEZONE` | Default timezone for revision buckets, deadlines, applied dates & rounds (default `Asia/Kolkata`) |
 
 ### Frontend (`frontend/.env.example`)
 
@@ -185,10 +214,9 @@ Base path: `/api/v1`
 | **Phase 1** | Frontend Foundation & Design System | Complete |
 | **Phase 2** | Backend Foundation & Authentication | Complete |
 | **Phase 3** | Auth Integration, Career Dashboard & DSA Tracker | Complete |
-| **Phase 4** | Adaptive Revision System | Complete (Awaiting Approval) |
-| Phase 5 | Next Phase (Planned) | Planned |
-| Phase 5 | Adaptive Revision Engine | Planned |
-| Phase 6 | Job Application Manager | Planned |
+| **Phase 4** | Adaptive Revision System | Complete |
+| **Phase 5** | Job Application Tracker | Complete (Awaiting Approval) |
+| Phase 6 | Next Phase (Planned) | Planned |
 | Phase 7 | AI Resume Analyzer | Planned |
 | Phase 8 | Skill Gap Intelligence | Planned |
 | Phase 9 | AI Mock Interview | Planned |

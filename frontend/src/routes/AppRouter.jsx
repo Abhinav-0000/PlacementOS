@@ -2,7 +2,6 @@ import { Navigate, Route, Routes } from 'react-router-dom';
 import {
   Mic,
   BookOpen,
-  Briefcase,
   FileText,
   Target,
   Gauge,
@@ -21,6 +20,8 @@ import { RegisterPage } from '@/pages/auth/RegisterPage';
 import { DashboardPage } from '@/pages/dashboard/DashboardPage';
 import { DsaTrackerPage } from '@/pages/dsa/DsaTrackerPage';
 import { RevisionsPage } from '@/pages/revisions/RevisionsPage';
+import { JobApplicationsPage } from '@/pages/jobs/JobApplicationsPage';
+import { JobDetailPage } from '@/pages/jobs/JobDetailPage';
 import { ModulePlaceholderPage } from '@/pages/ModulePlaceholderPage';
 import { NotFoundPage } from '@/pages/errors/NotFoundPage';
 
@@ -58,24 +59,8 @@ export function AppRouter() {
           <Route path="/dashboard" element={<DashboardPage />} />
           <Route path="/dsa" element={<DsaTrackerPage />} />
           <Route path="/revisions" element={<RevisionsPage />} />
-
-          <Route
-            path="/jobs"
-            element={
-              <ModulePlaceholderPage
-                icon={Briefcase}
-                title="Job Application Manager"
-                phase="Phase 6"
-                summary="Manage applications via Kanban board and table view with interview rounds, assessment dates, and funnel analytics."
-                plannedFeatures={[
-                  'Drag-and-drop Kanban pipeline',
-                  'Multi-round OA & interview scheduler',
-                  'Response & conversion analytics',
-                  'JD skill extraction hook',
-                ]}
-              />
-            }
-          />
+          <Route path="/jobs" element={<JobApplicationsPage />} />
+          <Route path="/jobs/:id" element={<JobDetailPage />} />
 
           <Route
             path="/resumes"
