@@ -30,6 +30,7 @@ import { ProblemFormModal } from '@/components/domain/dsa/ProblemFormModal';
 import { createProblem, getProblemStats } from '@/api/problemsApi';
 import { getRevisionStats } from '@/api/revisionsApi';
 import { getJobAnalytics } from '@/api/jobsApi';
+import { getResumeStats } from '@/api/resumesApi';
 import { extractApiError } from '@/api/axiosClient';
 import { useAuth, useToast } from '@/hooks';
 import {
@@ -43,7 +44,7 @@ const QUICK_NAV = [
   { to: '/dsa', label: 'DSA Tracker', description: 'Browse & filter your problems', icon: Code2 },
   { to: '/revisions', label: 'Revisions', description: 'Adaptive spaced repetition', icon: RotateCcw },
   { to: '/jobs', label: 'Job Applications', description: 'Track roles, rounds & timelines', icon: Briefcase },
-  { to: '/resumes', label: 'Resume Analyzer', description: 'Upcoming Phase 7', icon: FileText },
+  { to: '/resumes', label: 'Resume Analyzer', description: 'Parse PDFs & match JDs', icon: FileText },
   { to: '/readiness', label: 'Readiness Engine', description: 'Upcoming Phase 10', icon: Gauge },
 ];
 
@@ -54,6 +55,7 @@ export function DashboardPage() {
   const [stats, setStats] = useState(null);
   const [revisionStats, setRevisionStats] = useState(null);
   const [jobStats, setJobStats] = useState(null);
+  const [resumeStats, setResumeStats] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [addModalOpen, setAddModalOpen] = useState(false);
@@ -61,10 +63,11 @@ export function DashboardPage() {
   const loadStats = useCallback(async () => {
     setLoading(true);
     setError('');
-    const [problemResult, revisionResult, jobResult] = await Promise.allSettled([
+    const [problemResult, revisionResult, jobResult, resumeResult] = await Promise.allSettled([
       getProblemStats(),
       getRevisionStats(),
       getJobAnalytics(),
+      getResumeStats(),
     ]);
 
     if (problemResult.status === 'fulfilled') {
@@ -81,6 +84,12 @@ export function DashboardPage() {
       setJobStats(jobResult.value);
     } else {
       setJobStats(null);
+    }
+
+    if (resumeResult.status === 'fulfilled') {
+      setResumeStats(resumeResult.value);
+    } else {
+      setResumeStats(null);
     }
 
     setLoading(false);
@@ -414,6 +423,66 @@ export function DashboardPage() {
             ) : (
               <p className="text-xs text-ink-secondary">
                 Job application analytics are temporarily unavailable.
+              </p>
+            )}
+          </Card>
+
+          <Card>
+            <CardHeader
+              title="Resume Analyzer"
+              description="PDF parsing & JD skill overlap"
+              action={
+                <Link to="/resumes" className="text-xs font-medium text-accent-text hover:underline">
+                  Open
+                </Link>
+              }
+            />
+            {loading ? (
+              <Skeleton className="h-24 w-full" />
+            ) : resumeStats ? (
+              <div className="space-y-3">
+                <div className="grid grid-cols-3 gap-2">
+                  <div className="rounded-control border border-line bg-elevated/60 p-2.5 text-center">
+                    <p className="font-metric text-lg font-semibold text-ink">
+                      {resumeStats.totalResumes}
+                    </p>
+                    <p className="text-[10px] text-ink-secondary">Resumes</p>
+                  </div>
+                  <div className="rounded-control border border-line bg-elevated/60 p-2.5 text-center">
+                    <p className="font-metric text-lg font-semibold text-secondary-text">
+                      {resumeStats.totalAnalyses}
+                    </p>
+                    <p className="text-[10px] text-ink-secondary">Analyses</p>
+                  </div>
+                  <div className="rounded-control border border-line bg-elevated/60 p-2.5 text-center">
+                    <p className="font-metric text-lg font-semibold text-accent-text">
+                      {resumeStats.totalAnalyses > 0
+                        ? `${Math.round(resumeStats.averageMatchScore)}%`
+                        : '—'}
+                    </p>
+                    <p className="text-[10px] text-ink-secondary">Avg Match</p>
+                  </div>
+                </div>
+                {resumeStats.latestAnalysis && (
+                  <p className="truncate rounded-control border border-line bg-elevated/40 px-3 py-1.5 text-[11px] text-ink-secondary">
+                    Latest: {resumeStats.latestAnalysis.jobTitle || 'Target Role'}
+                    {resumeStats.latestAnalysis.companyName
+                      ? ` · ${resumeStats.latestAnalysis.companyName}`
+                      : ''}{' '}
+                    <span className="font-metric text-ink">
+                      ({Math.round(resumeStats.latestAnalysis.matchScore)}%)
+                    </span>
+                  </p>
+                )}
+                <Link to="/resumes" className="block">
+                  <Button variant="secondary" size="sm" className="w-full" leftIcon={FileText}>
+                    Open Resume Analyzer
+                  </Button>
+                </Link>
+              </div>
+            ) : (
+              <p className="text-xs text-ink-secondary">
+                Resume analyzer statistics are temporarily unavailable.
               </p>
             )}
           </Card>

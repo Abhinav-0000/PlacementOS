@@ -19,3 +19,6 @@ target/
 # Logs & OS files
 *.log
 .DS_Store
+
+# Uploaded local resume storage (never commit user files)
+storage/

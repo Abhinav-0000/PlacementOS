@@ -2,7 +2,6 @@ import { Navigate, Route, Routes } from 'react-router-dom';
 import {
   Mic,
   BookOpen,
-  FileText,
   Target,
   Gauge,
   Network,
@@ -22,6 +21,7 @@ import { DsaTrackerPage } from '@/pages/dsa/DsaTrackerPage';
 import { RevisionsPage } from '@/pages/revisions/RevisionsPage';
 import { JobApplicationsPage } from '@/pages/jobs/JobApplicationsPage';
 import { JobDetailPage } from '@/pages/jobs/JobDetailPage';
+import { ResumeAnalyzerPage } from '@/pages/resumes/ResumeAnalyzerPage';
 import { ModulePlaceholderPage } from '@/pages/ModulePlaceholderPage';
 import { NotFoundPage } from '@/pages/errors/NotFoundPage';
 
@@ -62,23 +62,7 @@ export function AppRouter() {
           <Route path="/jobs" element={<JobApplicationsPage />} />
           <Route path="/jobs/:id" element={<JobDetailPage />} />
 
-          <Route
-            path="/resumes"
-            element={
-              <ModulePlaceholderPage
-                icon={FileText}
-                title="AI Resume Analyzer"
-                phase="Phase 7"
-                summary="Upload PDF resumes parsed with Apache PDFBox and analyze skills, projects, improvements, and JD alignment via configurable AI."
-                plannedFeatures={[
-                  'Validated PDF upload (≤ 5 MB) + versioning',
-                  'Structured skill & project extraction',
-                  'Actionable bullet & ATS feedback',
-                  'Resume vs Job Description match report',
-                ]}
-              />
-            }
-          />
+          <Route path="/resumes" element={<ResumeAnalyzerPage />} />
 
           <Route
             path="/skill-gap"

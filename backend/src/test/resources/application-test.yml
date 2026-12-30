@@ -14,6 +14,11 @@ spring:
         jdbc:
           time_zone: UTC
 
+  servlet:
+    multipart:
+      max-file-size: 5MB
+      max-request-size: 6MB
+
 placementos:
   jwt:
     # Deterministic test-only secret (>= 256 bits) for automated unit/integration tests
@@ -24,3 +29,6 @@ placementos:
     allowed-origins: http://localhost:5173
   revision:
     default-timezone: Asia/Kolkata
+  storage:
+    resume-dir: ./target/test-resume-storage
+    max-file-size-bytes: 5242880

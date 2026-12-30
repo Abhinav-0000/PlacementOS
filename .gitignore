@@ -39,3 +39,6 @@ dist-ssr/
 # IDE
 .idea/
 .vscode/
+
+# Uploaded local resume storage (if backend is started from repo root)
+storage/
