@@ -13,6 +13,7 @@ import {
   Briefcase,
   FileText,
   Gauge,
+  Target,
 } from 'lucide-react';
 import {
   Badge,
@@ -31,6 +32,7 @@ import { createProblem, getProblemStats } from '@/api/problemsApi';
 import { getRevisionStats } from '@/api/revisionsApi';
 import { getJobAnalytics } from '@/api/jobsApi';
 import { getResumeStats } from '@/api/resumesApi';
+import { getCareerReadiness } from '@/api/careerApi';
 import { extractApiError } from '@/api/axiosClient';
 import { useAuth, useToast } from '@/hooks';
 import {
@@ -45,7 +47,8 @@ const QUICK_NAV = [
   { to: '/revisions', label: 'Revisions', description: 'Adaptive spaced repetition', icon: RotateCcw },
   { to: '/jobs', label: 'Job Applications', description: 'Track roles, rounds & timelines', icon: Briefcase },
   { to: '/resumes', label: 'Resume Analyzer', description: 'Parse PDFs & match JDs', icon: FileText },
-  { to: '/readiness', label: 'Readiness Engine', description: 'Upcoming Phase 10', icon: Gauge },
+  { to: '/skill-gap', label: 'Skill Gap', description: 'Assess skills & build roadmaps', icon: Target },
+  { to: '/readiness', label: 'Career Readiness', description: 'Role scores, compare & history', icon: Gauge },
 ];
 
 export function DashboardPage() {
@@ -56,6 +59,8 @@ export function DashboardPage() {
   const [revisionStats, setRevisionStats] = useState(null);
   const [jobStats, setJobStats] = useState(null);
   const [resumeStats, setResumeStats] = useState(null);
+  const [readiness, setReadiness] = useState(null);
+  const [readinessMissingProfile, setReadinessMissingProfile] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [addModalOpen, setAddModalOpen] = useState(false);
@@ -63,12 +68,14 @@ export function DashboardPage() {
   const loadStats = useCallback(async () => {
     setLoading(true);
     setError('');
-    const [problemResult, revisionResult, jobResult, resumeResult] = await Promise.allSettled([
-      getProblemStats(),
-      getRevisionStats(),
-      getJobAnalytics(),
-      getResumeStats(),
-    ]);
+    const [problemResult, revisionResult, jobResult, resumeResult, readinessResult] =
+      await Promise.allSettled([
+        getProblemStats(),
+        getRevisionStats(),
+        getJobAnalytics(),
+        getResumeStats(),
+        getCareerReadiness(),
+      ]);
 
     if (problemResult.status === 'fulfilled') {
       setStats(problemResult.value);
@@ -90,6 +97,17 @@ export function DashboardPage() {
       setResumeStats(resumeResult.value);
     } else {
       setResumeStats(null);
+    }
+
+    if (readinessResult.status === 'fulfilled') {
+      setReadiness(readinessResult.value);
+      setReadinessMissingProfile(false);
+    } else {
+      const apiErr = extractApiError(readinessResult.reason);
+      setReadiness(null);
+      setReadinessMissingProfile(
+        apiErr.status === 404 && apiErr.errorCode === 'PROFILE_NOT_FOUND'
+      );
     }
 
     setLoading(false);
@@ -302,6 +320,112 @@ export function DashboardPage() {
         </Card>
 
         <div className="space-y-6">
+          <Card>
+            <CardHeader
+              title="Career Readiness"
+              description={readiness ? `${readiness.roleName} · ${readiness.formulaVersion}` : 'Role-specific readiness score'}
+              action={
+                <Link to="/readiness" className="text-xs font-medium text-accent-text hover:underline">
+                  Open
+                </Link>
+              }
+            />
+            {loading ? (
+              <Skeleton className="h-28 w-full" />
+            ) : readiness ? (
+              <div className="space-y-3">
+                <div className="flex items-baseline justify-between gap-2 rounded-control border border-line bg-elevated/60 px-3 py-2.5">
+                  <div>
+                    <p className="text-[10px] uppercase tracking-wider text-ink-secondary">
+                      Overall Score
+                    </p>
+                    <p className="font-metric text-2xl font-semibold text-ink">
+                      {readiness.overallScore.toFixed(1)}
+                      <span className="text-xs font-normal text-ink-secondary"> / 100</span>
+                    </p>
+                  </div>
+                  <Badge
+                    tone={
+                      readiness.overallScore >= 75
+                        ? 'success'
+                        : readiness.overallScore >= 45
+                          ? 'warning'
+                          : 'danger'
+                    }
+                    dot
+                  >
+                    {readiness.formulaVersion}
+                  </Badge>
+                </div>
+
+                <div className="grid grid-cols-3 gap-1.5 text-center">
+                  <div className="rounded-control border border-line bg-elevated/40 p-2">
+                    <p className="font-metric text-sm font-semibold text-ink">
+                      {readiness.technicalSkillScore.toFixed(1)}
+                    </p>
+                    <p className="text-[10px] text-ink-secondary">Tech</p>
+                  </div>
+                  <div className="rounded-control border border-line bg-elevated/40 p-2">
+                    <p className="font-metric text-sm font-semibold text-ink">
+                      {readiness.coreSkillCoverage.toFixed(1)}
+                    </p>
+                    <p className="text-[10px] text-ink-secondary">Core</p>
+                  </div>
+                  <div className="rounded-control border border-line bg-elevated/40 p-2">
+                    <p className="font-metric text-sm font-semibold text-ink">
+                      {readiness.dsaScore.toFixed(1)}
+                    </p>
+                    <p className="text-[10px] text-ink-secondary">DSA</p>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-2 gap-1.5 text-center">
+                  <div className="rounded-control border border-line bg-elevated/40 p-2">
+                    <p className="font-metric text-sm font-semibold text-ink">
+                      {readiness.revisionScore.toFixed(1)}
+                    </p>
+                    <p className="text-[10px] text-ink-secondary">Revisions</p>
+                  </div>
+                  <div className="rounded-control border border-line bg-elevated/40 p-2">
+                    <p className="font-metric text-sm font-semibold text-ink">
+                      {readiness.resumeScore.toFixed(1)}
+                    </p>
+                    <p className="text-[10px] text-ink-secondary">Resume</p>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-2 gap-2">
+                  <Link to="/readiness" className="block">
+                    <Button variant="secondary" size="sm" className="w-full" leftIcon={Gauge}>
+                      Details
+                    </Button>
+                  </Link>
+                  <Link to="/skill-gap" className="block">
+                    <Button variant="ghost" size="sm" className="w-full" leftIcon={Target}>
+                      Skill Gap
+                    </Button>
+                  </Link>
+                </div>
+              </div>
+            ) : readinessMissingProfile ? (
+              <div className="space-y-3">
+                <p className="text-xs leading-relaxed text-ink-secondary">
+                  Select a target career role in the Skill Gap workspace to calculate your
+                  personalized readiness score.
+                </p>
+                <Link to="/skill-gap" className="block">
+                  <Button variant="secondary" size="sm" className="w-full" leftIcon={Target}>
+                    Select Target Role
+                  </Button>
+                </Link>
+              </div>
+            ) : (
+              <p className="text-xs text-ink-secondary">
+                Career readiness data is temporarily unavailable.
+              </p>
+            )}
+          </Card>
+
           <Card>
             <CardHeader
               title="Revision Queue"

@@ -2,8 +2,6 @@ import { Navigate, Route, Routes } from 'react-router-dom';
 import {
   Mic,
   BookOpen,
-  Target,
-  Gauge,
   Network,
   Globe,
   Settings,
@@ -22,6 +20,8 @@ import { RevisionsPage } from '@/pages/revisions/RevisionsPage';
 import { JobApplicationsPage } from '@/pages/jobs/JobApplicationsPage';
 import { JobDetailPage } from '@/pages/jobs/JobDetailPage';
 import { ResumeAnalyzerPage } from '@/pages/resumes/ResumeAnalyzerPage';
+import { SkillGapPage } from '@/pages/career/SkillGapPage';
+import { CareerReadinessPage } from '@/pages/career/CareerReadinessPage';
 import { ModulePlaceholderPage } from '@/pages/ModulePlaceholderPage';
 import { NotFoundPage } from '@/pages/errors/NotFoundPage';
 
@@ -64,23 +64,7 @@ export function AppRouter() {
 
           <Route path="/resumes" element={<ResumeAnalyzerPage />} />
 
-          <Route
-            path="/skill-gap"
-            element={
-              <ModulePlaceholderPage
-                icon={Target}
-                title="Skill Gap Intelligence"
-                phase="Phase 8"
-                summary="Compare job descriptions and role benchmarks against actual skill evidence to build roadmaps and Gap-to-Action daily tasks."
-                plannedFeatures={[
-                  'JD skill extraction & taxonomy mapping',
-                  'Strong / Developing / Weak / Missing matrix',
-                  'Prioritized learning roadmaps',
-                  'One-click conversion to daily tasks',
-                ]}
-              />
-            }
-          />
+          <Route path="/skill-gap" element={<SkillGapPage />} />
 
           <Route
             path="/interviews"
@@ -100,23 +84,7 @@ export function AppRouter() {
             }
           />
 
-          <Route
-            path="/readiness"
-            element={
-              <ModulePlaceholderPage
-                icon={Gauge}
-                title="Career Readiness Engine"
-                phase="Phase 10"
-                summary="Deterministic, explainable readiness scoring across Java Backend, Frontend, Full Stack, SDE, and Data Analyst roles."
-                plannedFeatures={[
-                  '6-pillar weighted readiness formula',
-                  'Transparent calculation breakdown',
-                  'Role-to-role comparison matrix',
-                  'Historical readiness snapshots',
-                ]}
-              />
-            }
-          />
+          <Route path="/readiness" element={<CareerReadinessPage />} />
 
           <Route
             path="/skill-graph"
